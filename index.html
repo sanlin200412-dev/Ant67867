@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intern Dashboard Pro - Fixed Image</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --main: #ff4757; --dark: #2f3542; --bg: #f1f2f6; }
+        body { font-family: 'Pyidaungsu', sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        header { text-align: center; padding: 25px; background: white; border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 25px; border-bottom: 5px solid var(--main); }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 25px; }
+        .card { background: white; height: 130px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border-bottom: 5px solid #ccc; }
+        .card:active { transform: scale(0.95); }
+        .card i { font-size: 32px; margin-bottom: 8px; }
+        .card p { margin: 0; font-weight: bold; font-size: 13px; color: var(--dark); }
+        .sub-list { display: flex; flex-direction: column; gap: 10px; }
+        .sub-item { background: white; padding: 18px; border-radius: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; }
+        #screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 1000; overflow-y: auto; }
+        .nav-bar { background: white; padding: 15px 20px; display: flex; align-items: center; gap: 15px; position: sticky; top: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 1100; }
+        .form-box { background: white; margin: 15px; padding: 20px; border-radius: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        textarea { width: 100%; height: 80px; padding: 12px; border: 1px solid #ddd; border-radius: 10px; font-size: 15px; box-sizing: border-box; }
+        .btn-save { background: var(--main); color: white; border: none; padding: 15px; width: 100%; border-radius: 10px; margin-top: 12px; font-weight: bold; cursor: pointer; }
+        .step-card { background: white; margin: 15px; padding: 20px; border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 5px solid var(--main); }
+        .img-box { width: 100%; margin-top: 12px; border-radius: 10px; overflow: hidden; background: #eee; }
+        .img-box img { width: 100%; display: block; border-radius: 10px; }
+        .loader { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.9); z-index: 2000; align-items: center; justify-content: center; flex-direction: column; }
+        .spin { border: 4px solid #f3f3f3; border-top: 4px solid var(--main); border-radius: 50%; width: 35px; height: 35px; animation: spin 1s linear infinite; margin-bottom: 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .float-btn { position: fixed; bottom: 25px; right: 25px; background: var(--dark); color: white; width: 60px; height: 60px; border-radius: 50%; display: none; align-items: center; justify-content: center; font-size: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); cursor: pointer; }
+    </style>
+</head>
+<body>
+<div id="loader" class="loader"><div class="spin"></div><b>Syncing...</b></div>
+<header><h2 style="margin:0;">INTERN DASHBOARD</h2></header>
+<div class="grid">
+    <div class="card" onclick="selectCat('စာရင်းတွက်နည်းများ')"><i class="fas fa-calculator" style="color:#ff4757"></i><p>စာရင်းတွက်နည်း</p ></div>
+    <div class="card" onclick="selectCat('Reply ဖြေနည်းများ')"><i class="fas fa-reply-all" style="color:#2e86de"></i><p>Reply ဖြေနည်း</p ></div>
+    <div class="card" onclick="selectCat('Scan ဖတ်နည်းများ')"><i class="fas fa-qrcode" style="color:#2ecc71"></i><p>Scan ဖတ်နည်း</p ></div>
+    <div class="card" onclick="selectCat('ပစ္စည်းစစ်နည်းများ')"><i class="fas fa-box-open" style="color:#f1c40f"></i><p>ပစ္စည်းစစ်နည်း</p ></div>
+</div>
+<div class="sub-list" id="sub-menu"></div>
+<div class="float-btn" id="add-btn" onclick="askSub()">+</div>
+<div id="screen">
+    <div class="nav-bar"><button onclick="closeSc()" style="border:none; background:none; font-size:22px;"><i class="fas fa-arrow-left"></i></button><h4 id="sc-title" style="margin:0;"></h4></div>
+    <div class="form-box">
+        <textarea id="inp-t" placeholder="စာသားရိုက်ပါ..."></textarea>
+        <input type="file" id="inp-f" accept="image/*" style="margin-top:15px; width:100%;">
+        <button class="btn-save" onclick="save()">SAVE TO CLOUD</button>
+    </div>
+    <div id="step-list"></div>
+</div>
+
+<script>
+    // မင်းရဲ့ Script URL ကို ဒီမှာ ထည့်ပေးပါ
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbyuk9fqc930PbP6m3eK5oMbzGUsBssmOZxZ2XRjJ_N1uF1fPeEBWF0e5hxJr2CT9NVMWw/exec'; 
+    let db = []; let curM = ""; let curS = "";
+
+    function init() {
+        toggleL(true);
+        fetch(scriptURL).then(r => r.json()).then(data => {
+            db = data;
+            if(curM) renderSub();
+            toggleL(false);
+        }).catch(err => { toggleL(false); });
+    }
+
+    function selectCat(m) { curM = m; document.getElementById('add-btn').style.display = 'flex'; renderSub(); }
+    function renderSub() {
+        const menu = document.getElementById('sub-menu'); menu.innerHTML = "";
+        const subs = [...new Set(db.filter(i => i.category && i.category.startsWith(curM + "|")).map(i => i.category.split("|")[1]))];
+        subs.forEach(s => {
+            const div = document.createElement('div'); div.className = 'sub-item';
+            div.innerHTML = `<span>${s}</span><i class="fas fa-chevron-right" style="color:#ccc"></i>`;
+            div.onclick = () => openSc(s); menu.appendChild(div);
+        });
+    }
+
+    function askSub() { const n = prompt("အမည်သစ်ရိုက်ပါ:"); if(n) openSc(n); }
+    function openSc(s) { curS = s; document.getElementById('screen').style.display = 'block'; document.getElementById('sc-title').innerText = s; showSteps(); }
+    function closeSc() { document.getElementById('screen').style.display = 'none'; }
+    function toggleL(s) { document.getElementById('loader').style.display = s ? 'flex' : 'none'; }
+
+    function save() {
+        const t = document.getElementById('inp-t').value;
+        const f = document.getElementById('inp-f').files[0];
+        if(!t && !f) return alert("စာ သို့မဟုတ် ပုံထည့်ပါ");
+        toggleL(true);
+        if(f) {
+            const r = new FileReader();
+            r.onload = (e) => sendData(curM + "|" + curS, t, e.target.result);
+            r.readAsDataURL(f);
+        } else {
+            sendData(curM + "|" + curS, t, "");
+        }
+    }
+
+    function sendData(c, t, i) {
+        fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ category: c, text: t, img: i }) })
+        .then(() => {
+            document.getElementById('inp-t').value = ""; document.getElementById('inp-f').value = "";
+            setTimeout(init, 3000);
+        });
+    }
+
+    function showSteps() {
+        const area = document.getElementById('step-list'); area.innerHTML = "";
+        const items = db.filter(i => i.category === (curM + "|" + curS));
+        
+        items.forEach((item, idx) => {
+            const card = document.createElement('div'); card.className = 'step-card';
+            
+            let imgHTML = "";
+            if(item.img && item.img.toString().length > 50) {
+                // အဓိက Fix - Quotation Marks တွေကို ဖယ်ထုတ်ပြီး ပုံအစစ်ကိုပဲ ယူမယ်
+                let cleanSrc = item.img.toString().replace(/[<>\"'imgsrc=]/g, '').trim();
+                if(cleanSrc.startsWith("data:image")) {
+                    imgHTML = `<div class="img-box">< img src="${cleanSrc}"></div>`;
+                }
+            }
+
+            card.innerHTML = `<div style="font-size:11px; color:var(--main); font-weight:bold;">STEP ${idx+1}</div>
+                              <div style="margin-top:5px; white-space:pre-wrap;">${item.text}</div>${imgHTML}`;
+            area.appendChild(card);
+        });
+    }
+    init();
+</script>
+</body>
+</html>
